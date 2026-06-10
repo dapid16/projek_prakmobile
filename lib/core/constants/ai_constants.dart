@@ -1,7 +1,7 @@
 abstract final class AiConstants {
   static const provider = String.fromEnvironment(
     'AI_PROVIDER',
-    defaultValue: 'gemini',
+    defaultValue: 'groq',
   );
 
   static const apiKey = String.fromEnvironment(
@@ -11,7 +11,7 @@ abstract final class AiConstants {
 
   static const model = String.fromEnvironment(
     'AI_MODEL',
-    defaultValue: '',
+    defaultValue: 'llama-3.3-70b-versatile',
   );
 
   static const geminiBaseUrl =

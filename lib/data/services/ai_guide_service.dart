@@ -80,13 +80,21 @@ class AiGuideService {
   }
 
   Future<String> _sendGemini({
-    required String model,
-    required String userPrompt,
-    required List<Map<String, String>> history,
-  }) async {
+  required String model,
+  required String userPrompt,
+  required List<Map<String, String>> history,
+}) async {
+  try {
+    print('========== GEMINI REQUEST ==========');
+    print('MODEL: $model');
+    print('BASE URL: ${AiConstants.geminiBaseUrl}');
+    print('API KEY EXISTS: ${AiConstants.apiKey.isNotEmpty}');
+
     final response = await _dio.post<Map<String, dynamic>>(
       '${AiConstants.geminiBaseUrl}/models/${_geminiModelPath(model)}:generateContent',
-      queryParameters: <String, dynamic>{'key': AiConstants.apiKey},
+      queryParameters: <String, dynamic>{
+        'key': AiConstants.apiKey,
+      },
       options: Options(
         headers: const <String, String>{
           'Content-Type': 'application/json',
@@ -96,7 +104,9 @@ class AiGuideService {
       data: <String, dynamic>{
         'systemInstruction': <String, dynamic>{
           'parts': <Map<String, String>>[
-            <String, String>{'text': _buildSystemPrompt(allowWeb: false)},
+            <String, String>{
+              'text': _buildSystemPrompt(allowWeb: false),
+            },
           ],
         },
         'contents': <Map<String, dynamic>>[
@@ -117,24 +127,47 @@ class AiGuideService {
       },
     );
 
+    print('========== GEMINI RESPONSE ==========');
+    print('STATUS: ${response.statusCode}');
+    print('BODY: ${response.data}');
+
     final data = response.data ?? const <String, dynamic>{};
-    final blockReason = _map(data['promptFeedback'])['blockReason']?.toString();
+
+    final blockReason =
+        _map(data['promptFeedback'])['blockReason']?.toString();
+
     if (blockReason != null && blockReason.isNotEmpty) {
-      throw AiGuideException('Gemini menolak prompt: $blockReason');
+      throw AiGuideException(
+        'Gemini menolak prompt: $blockReason',
+      );
     }
 
     final candidates = _list(data['candidates']);
-    if (candidates.isEmpty) return '';
+
+    if (candidates.isEmpty) {
+      print('NO CANDIDATES RETURNED');
+      return '';
+    }
 
     final candidate = _map(candidates.first);
     final content = _map(candidate['content']);
     final parts = _list(content['parts']);
+
     return parts
         .map((part) => _map(part)['text']?.toString() ?? '')
         .where((text) => text.trim().isNotEmpty)
         .join('\n')
         .trim();
+  } on DioException catch (e) {
+    print('========== GEMINI ERROR ==========');
+    print('STATUS: ${e.response?.statusCode}');
+    print('MESSAGE: ${e.message}');
+    print('DATA: ${e.response?.data}');
+    print('===================================');
+
+    rethrow;
   }
+}
 
   Future<String> _sendOpenRouter({
     required String model,
